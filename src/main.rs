@@ -1,10 +1,8 @@
+use std::env;
+
 use anyhow::{Context, Ok, Result};
-use futures::StreamExt;
-use metrics::{counter, gauge};
 use metrics_exporter_prometheus::PrometheusBuilder;
 use solana_client::{
-    nonblocking::pubsub_client::PubsubClient,
-    rpc_config::RpcTransactionLogsConfig,
     rpc_request::Address,
     rpc_response::{
         OptionSerializer, RpcLogsResponse,
@@ -55,6 +53,7 @@ pub(crate) enum InboundTxnSource {
     /// Raw logs that demand an external http pull lookup roundtrip
     RpcLogGate(RpcLogsResponse),
     /// Zero-roundtrip push payloads (Geyser/Yellowstone GRPC)
+    #[allow(unused)]
     DirechPushStream(UnifiedTxnPayload),
 }
 
@@ -134,13 +133,11 @@ async fn main() -> Result<()> {
         tokio::sync::mpsc::channel::<InboundTxnSource>(100);
     let orchestrator_handle = tokio::spawn(run_worker_orchestrator(orchestrator_msg_rx, record_tx));
 
-    let mut grpc_opted = false;
-    for arg in std::env::args() {
-        if &arg == "--use-grpc" {
-            grpc_opted = true;
-            break;
-        }
-    }
+    let grpc_opted = env::var("USE_GRPC")
+        .map(|val| val == "1" || val.eq_ignore_ascii_case("true"))
+        .unwrap_or_else(|_| {
+            env::args().any(|arg| arg == "--use-grpc")
+        });
 
     let cancel_token = CancellationToken::new();
     tokio::select! {

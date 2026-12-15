@@ -1,17 +1,18 @@
-use std::{collections::HashMap, str::FromStr};
+use std::{collections::HashMap};
 
 use anyhow::{Ok, Result};
 use futures::{SinkExt, StreamExt};
 use solana_client::rpc_config::CommitmentLevel;
-use solana_sdk::{message::VersionedMessage, signature::Signature};
 use tokio_util::sync::CancellationToken;
 use tracing::instrument;
 
-use crate::{InboundTxnSource, USDC_MINT, UnifiedTxnPayload};
+use crate::{InboundTxnSource, USDC_MINT};
 
 #[instrument(skip_all)]
 pub(crate) async fn run_grpc_subscription(
+    #[allow(unused)]
     orchestrator_msg_tx: tokio::sync::mpsc::Sender<InboundTxnSource>,
+    #[allow(unused)]
     cancel_token: CancellationToken,
 ) -> Result<()> {
     let mut grpc_url = None;
@@ -66,6 +67,7 @@ pub(crate) async fn run_grpc_subscription(
             continue;
         };
         match update_oneof {
+            #[allow(unused)]
             yellowstone_grpc_proto::geyser::subscribe_update::UpdateOneof::Transaction(
                 subscribe_update_txn,
             ) => {
