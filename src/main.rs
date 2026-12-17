@@ -1,6 +1,7 @@
 use std::env;
 
 use anyhow::{Context, Ok, Result};
+use clap::Parser;
 use metrics_exporter_prometheus::PrometheusBuilder;
 use solana_client::{
     rpc_request::Address,
@@ -21,6 +22,7 @@ use crate::{
     rpc_log_gate::run_rpc_websocket_subscription, storage::db_pusher,
 };
 
+mod cli;
 mod grpc_source_gate;
 mod orchestrator;
 mod rpc_log_gate;
@@ -68,6 +70,9 @@ pub(crate) struct TxnRecord {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // parse the command line arguments
+    let args = cli::Args::parse();
+
     default_provider()
         .install_default()
         .expect("failed to install rustls provider");
@@ -89,6 +94,8 @@ async fn main() -> Result<()> {
 
     //load .env into process environment
     dotenv::dotenv()?;
+    
+    let use_grpc = args.use_grpc;
 
     let pg_pool = PgPool::connect(
         std::env::var("DATABASE_URL")
@@ -135,9 +142,7 @@ async fn main() -> Result<()> {
 
     let grpc_opted = env::var("USE_GRPC")
         .map(|val| val == "1" || val.eq_ignore_ascii_case("true"))
-        .unwrap_or_else(|_| {
-            env::args().any(|arg| arg == "--use-grpc")
-        });
+        .unwrap_or_else(|_| use_grpc == true);
 
     let cancel_token = CancellationToken::new();
     tokio::select! {
